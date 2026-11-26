@@ -1,0 +1,6 @@
+# dsh-avatar-plus bundle 层：把插件行插进 profile 组装树。
+# 安装：dsh plugin --profile <profile> add link:/path/to/dsh-avatar-plus
+- insert:
+    - id: dsh-avatar-plus
+      name: dsh-avatar-plus
+      config: {}

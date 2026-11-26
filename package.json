@@ -1,0 +1,73 @@
+{
+  "name": "dsh-avatar-plus",
+  "version": "0.6.1",
+  "description": "DSH Web 头像插件：AI/用户头像、导入即裁切、按会话与子智能体自定义头像与名字，附主 AI 与子智能体的群聊时间线。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "avatar",
+    "ui"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "author": "stormcrown","contributors": [{"name": "Rabbit-bot-No-002","url": "https://github.com/Rabbit-bot-No-002"}],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stormcrown/dsh-avatar-plus.git"
+  },
+  "homepage": "https://github.com/stormcrown/dsh-avatar-plus#readme",
+  "bugs": {
+    "url": "https://github.com/stormcrown/dsh-avatar-plus/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [],
+      "immediately": true,
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "watch": "tsdown --watch",
+    "prepare": "tsdown",
+    "prepublishOnly": "npm run build && npm test",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \"build-test/tests/*.test.js\"",
+    "smoke": "node scripts/smoke-host.mjs",
+    "smoke:client": "node scripts/smoke-client.mjs",
+    "pack:tgz": "npm run build && node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist',{recursive:true})\" && npm pack --pack-destination dist && node -e \"const fs=require('fs');const f=fs.readdirSync('dist').find(n=>n.endsWith('.tgz'));fs.renameSync('dist/'+f,'dist/dsh-avatar-plus.tgz');console.log('dist/dsh-avatar-plus.tgz')\""
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "^18.3.12",
+    "tsdown": "^0.22.14",
+    "typescript": "^5.9.3"
+  }
+}
