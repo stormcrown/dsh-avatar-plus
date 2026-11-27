@@ -98,4 +98,11 @@ export const STYLES = `
 .dsh-av-crop-hint{font-size:12px;color:var(--dsw-alias-label-secondary,#999);text-align:center;line-height:1.5}
 .dsh-av-crop-zoom{display:flex;align-items:center;gap:8px;justify-content:center}
 .dsh-av-crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+.dsh-av-hovercard{position:fixed;z-index:60;display:none;padding:10px;border-radius:12px;text-align:center;
+  background:var(--dsw-alias-bg-overlay,#1b1b1b);border:1px solid var(--dsw-alias-border-l1,#555);
+  box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.dsh-av-hovercard-img{width:192px;height:192px;object-fit:cover;display:block;border-radius:50%;
+  background:var(--dsw-alias-bg-layer-1,#222)}
+.dsh-av-hovercard-name{margin-top:8px;max-width:192px;font-size:14px;font-weight:600;
+  color:var(--dsw-alias-label-primary,#ddd);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `

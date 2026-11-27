@@ -25,6 +25,8 @@ import {
   AVATAR_MAX,
   AVATAR_MIN,
   AVATAR_SHAPES,
+  HOVER_MAX,
+  HOVER_MIN,
   DEFAULT_GROUP_PALETTE,
   DEFAULT_GROUP_PALETTE_LIGHT,
   GROUP_AGENT_MAX,
@@ -608,6 +610,23 @@ function StyleCard() {
         )),
   )
 }
+/** 悬停大图：头像停 3 秒弹出的那张卡片。 */
+function HoverCard() {
+  const settings = useSettings()
+  const size = settings.hover.size
+  return h('div', { className: 'dsh-av-card' },
+    h('div', { className: 'dsh-av-card-title' }, '悬停大图'),
+    h('div', { className: 'dsh-av-card-hint' }, '鼠标在任意头像上停 3 秒，弹出这张大图 + 名字（聊天区和群聊页都生效）。'),
+    h(Row, { label: '大图尺寸', hint: `${HOVER_MIN} – ${HOVER_MAX} px` },
+      h('input', {
+        className: 'dsh-av-range', type: 'range', min: HOVER_MIN, max: HOVER_MAX, step: 8,
+        value: size,
+        onChange: (e: ChangeEvent<HTMLInputElement>) => saveSettings({ hover: { size: Number(e.target.value) } }),
+      }),
+      h('span', { className: 'dsh-av-size-val' }, size + ' px'),
+    ),
+  )
+}
 export function AvatarPanel(): any {
   const settings = useSettings()
   const [status, setStatus] = useState('')
@@ -671,6 +690,7 @@ export function AvatarPanel(): any {
     h(GroupCard, null),
     h(NamesCard, null),
     h(StyleCard, null),
+    h(HoverCard, null),
     h('div', { className: 'dsh-av-card' },
       h(Row, { label: '启用插件', hint: '关闭后移除全部头像（设置保留）' },
         h(Toggle, {

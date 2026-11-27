@@ -20,6 +20,7 @@ export type SettingsPatch = {
   removeSessions?: string[]
   group?: Partial<GroupSettings>
   names?: Partial<NamesSettings>
+  hover?: { size?: number }
 }
 
 /** Host 返回的会话覆盖摘要。 */

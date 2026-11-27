@@ -8,6 +8,7 @@
  * 会话级头像：图片 URL 带 `session=<当前会话 id>`，由 Host 决定返回哪张图。
  */
 import { avatarSrc, effectiveKind, getSettings, hasAvatar } from './state.js'
+import { attachHoverCard } from './hover-card.js'
 import { clampSize } from '../pure/settings.js'
 import type { AvatarKind } from '../pure/avatars.js'
 
@@ -68,6 +69,19 @@ function decorate(kind: AvatarKind, rows: HTMLElement[]): void {
       img.style.width = img.style.height = size + 'px'
       img.dataset.shape = cfg.shape
       if (img.getAttribute('src') !== src) img.src = src
+      // 停 3 秒看大图 + 名字
+      if (img.dataset.hoverBound !== '1') {
+        img.dataset.hoverBound = '1'
+        attachHoverCard(img, () => {
+          const names = getSettings().names
+          if (kind === 'ai') {
+            const session = document.querySelector('[data-conversation-session]')?.getAttribute('data-conversation-session') ?? ''
+            const name = (session !== '' ? names.sessions[session] : '') || names.ai || '主 AI'
+            return { src: img.src, name, shape: getSettings().ai.shape }
+          }
+          return { src: img.src, name: names.user || '我', shape: getSettings().user.shape }
+        })
+      }
     }
   }
   document.querySelectorAll<HTMLElement>(`.${WRAP[kind]}`).forEach((wrap) => {

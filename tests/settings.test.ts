@@ -69,7 +69,7 @@ test('sanitizeSettings：非法类型回落、未知字段丢弃', () => {
   assert.equal(next.user.avatarSize, AVATAR_MIN)
   assert.equal(next.ai.shape, 'circle') // 非法形状回落 current
   assert.equal(next.user.shape, 'square')
-  assert.deepEqual(Object.keys(next).sort(), ['ai', 'group', 'names', 'plugin', 'sessions', 'user'])
+  assert.deepEqual(Object.keys(next).sort(), ['ai', 'group', 'hover', 'names', 'plugin', 'sessions', 'user'])
   assert.deepEqual(Object.keys(next.ai).sort(), ['avatarPath', 'avatarSize', 'shape', 'showAvatar'])
 })
 
@@ -296,4 +296,11 @@ test('亮/暗两套色板：默认值、按主题取值、可只改一套', () =
   assert.deepEqual(custom.group.palettes.light.agents, ['#eeeeee'])
   // 没动的那套保持原样
   assert.equal(custom.group.palettes.dark.main, base.group.palettes.dark.main)
+})
+test('悬停大图尺寸：默认 192，钳到 96–320', () => {
+  assert.equal(DEFAULT_SETTINGS.hover.size, 192)
+  assert.equal(sanitizeSettings({ hover: { size: 10 } }, DEFAULT_SETTINGS).hover.size, 96)
+  assert.equal(sanitizeSettings({ hover: { size: 9999 } }, DEFAULT_SETTINGS).hover.size, 320)
+  assert.equal(sanitizeSettings({ hover: { size: 240 } }, DEFAULT_SETTINGS).hover.size, 240)
+  assert.equal(sanitizeSettings({}, DEFAULT_SETTINGS).hover.size, 192)
 })

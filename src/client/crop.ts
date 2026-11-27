@@ -1,10 +1,11 @@
 /**
- * 头像裁切对话框：拖拽 + 缩放 + 圆形/方形取景，输出 512×512 PNG dataURL。
+ * 头像裁切对话框：拖拽 + 缩放 + 圆形/方形取景，输出 512×512 PNG dataURL。\r\n * 256 是上限：聊天里最 display 128，悬停卡里用这张 256 的大图。
  * 纯 canvas 实现（不引第三方库），尺寸换算都按「取景方框 = CANVAS」做一次线性映射。
  */
 import { createElement as h, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 
 const CANVAS = 288
+/** 裁切输出尺寸：512×512（聊天显示最多 128，悬停卡按配置放大展示）。 */
 const OUTPUT = 512
 const ZOOM_MIN = 1
 const ZOOM_MAX = 4

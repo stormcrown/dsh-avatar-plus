@@ -53,7 +53,7 @@ let r = await call('/dsh-avatar-plus/settings')
 let payload = JSON.parse(r.body.toString())
 check('GET /settings 200 且结构完整',
   r.status === 200 && payload.settings.ai && payload.settings.user && payload.settings.plugin
-  && Object.keys(payload.settings).sort().join(',') === 'ai,group,names,plugin,sessions,user')
+  && Object.keys(payload.settings).sort().join(',') === 'ai,group,hover,names,plugin,sessions,user')
 check('全新环境下两侧 available 均为 false',
   payload.available.ai === false && payload.available.user === false, JSON.stringify(payload.available))
 

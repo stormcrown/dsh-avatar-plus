@@ -60,7 +60,16 @@ export const NAME_MAX = 40
 export const MAX_SESSION_NAMES = 200
 export const MAX_AGENT_NAMES = 400
 
-/** 名字表：主 AI / 用户默认名 + 会话与子智能体覆盖。 */
+/** 悬停大图（头像停 3 秒弹出的那张）。 */
+export interface HoverSettings {
+  /** 卡片大图边长（px）。 */
+  size: number
+}
+
+export const HOVER_MIN = 96
+export const HOVER_MAX = 320
+export const HOVER_DEFAULT = 192
+
 export interface NamesSettings {
   /** 主 AI 的默认名（空 = 「主 AI」）。 */
   ai: string
@@ -320,6 +329,8 @@ export interface Settings {
   group: GroupSettings
   /** 显示名。 */
   names: NamesSettings
+  /** 悬停大图。 */
+  hover: HoverSettings
 }
 
 export const AVATAR_MIN = 16
@@ -353,6 +364,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sessions: {},
   group: DEFAULT_GROUP_SETTINGS,
   names: { ai: '', user: '', sessions: {}, agents: {} },
+  hover: { size: HOVER_DEFAULT },
 }
 
 /** 尺寸钳到 16–128；非法值回落默认。 */
@@ -453,7 +465,14 @@ export function sanitizeSettings(patch: unknown, current: Settings): Settings {
     sessions: pickSessions(p.sessions, current.sessions ?? {}),
     group: pickGroup(p.group, current.group ?? DEFAULT_GROUP_SETTINGS),
     names: pickNames(p.names, current.names),
+    hover: pickHover(p.hover, current.hover),
   }
+}
+
+/** 悬停大图尺寸：钳到 96–320。 */
+function pickHover(value: unknown, fallback: HoverSettings | undefined): HoverSettings {
+  const raw = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  return { size: clampRange(raw.size, HOVER_MIN, HOVER_MAX, fallback?.size ?? HOVER_DEFAULT) }
 }
 
 /** 名字表：逐项净化；patch 里出现的键覆盖、空串表示删掉该键。 */

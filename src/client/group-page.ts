@@ -11,6 +11,7 @@
  */
 import { API, getAvatarVersion, getCurrentSessionId, getSettings, reportDiag, saveSettings, subscribe } from './state.js'
 import { groupFontFamily } from '../pure/settings.js'
+import { attachHoverCard } from './hover-card.js'
 
 interface GroupEntry {
   time: number
@@ -594,6 +595,8 @@ export function createGroupUi(): GroupUi {
     }
     img.src = `${API}/avatar?${params.toString()}`
     wrap.append(img)
+    // 停 3 秒看大图 + 名字
+    attachHoverCard(wrap, () => ({ src: img.src, name: displayName(entry), shape: getSettings()[kind].shape }))
     return wrap
   }
 
