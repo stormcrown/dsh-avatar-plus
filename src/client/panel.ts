@@ -5,6 +5,7 @@
  *  - 已配置会话列表：逐条预览 + 删除。
  */
 import { createElement as h, useEffect, useState, type ChangeEvent } from 'react'
+import { openGroupTab } from './group-tab.js'
 import {
   API,
   clearSession,
@@ -327,18 +328,8 @@ function GroupCard() {
         GROUP_FONT_PRESETS.map((name) => h('option', { key: name, value: name })),
       ),
     ),
-    h(Row, { label: '群聊宽度', hint: `${GROUP_RATIO_MIN} – ${GROUP_RATIO_MAX} %（= settings.json 的 group.panelRatio）` },
-      h('input', {
-        className: 'dsh-av-range', type: 'range', min: GROUP_RATIO_MIN, max: GROUP_RATIO_MAX, step: 1,
-        value: group.panelRatio,
-        onChange: (e: ChangeEvent<HTMLInputElement>) => patch({ panelRatio: Number(e.target.value) }),
-      }),
-      h('input', {
-        className: 'dsh-av-num', type: 'number', min: GROUP_RATIO_MIN, max: GROUP_RATIO_MAX, step: 1,
-        value: group.panelRatio,
-        onChange: (e: ChangeEvent<HTMLInputElement>) => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= GROUP_RATIO_MIN && n <= GROUP_RATIO_MAX) patch({ panelRatio: n }) },
-      }),
-      h('span', { className: 'dsh-av-size-val' }, group.panelRatio + ' %'),
+    h(Row, { label: '群聊页', hint: '在右侧边栏的 TAB 里打开（不占对话宽度）' },
+      h('span', { className: 'dsh-av-btn', onClick: () => { openGroupTab() } }, '打开群聊'),
     ),
     h(Row, { label: '气泡宽度', hint: '气泡最宽占面板的比例（头像另占）' },
       h('input', {

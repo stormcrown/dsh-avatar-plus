@@ -3,11 +3,11 @@
  *
  * 校验点：
  *  - bundle 的 load id 与包名一致；工厂返回 { inject, apply }
- *  - 样式注入（两处：主样式 + 群聊页样式）
+ *  - 样式注入（主样式）
  *  - 两个槽都注册了（settings.section + conversation.composer.dock 会话探针）
  *  - settings.section 的 label 是字符串（shell 直接渲染，不调用函数）
  *  - 会话探针把 props.sessionId 上报到 /diag
- *  - 群聊页把页签与面板挂到了 body
+ *  - 群聊页注册成右侧边栏的 TAB（类型 + body + guide 入口）
  *
  * 运行：npm run smoke:client
  */
@@ -94,12 +94,16 @@ const exported = captured.factory((id) => {
 })
 
 const registrations = []
+const tabTypes = []
+const openedKinds = []
 exported.apply({
   effect: (fn) => { const dispose = fn(); if (typeof dispose !== 'function') throw new Error('effect 没返回清理函数') },
   slots: {
     inject: (name, fn) => { fn() },
     register: (opts, Component) => { registrations.push({ opts, Component }) },
   },
+  sidebarRightTabs: { register: (definition) => { tabTypes.push(definition); return () => {} } },
+  sidebarRight: { openTab: (kind) => { openedKinds.push(kind) } },
 })
 
 const byName = (name) => registrations.find((item) => item.opts?.name === name)
@@ -112,12 +116,13 @@ await new Promise((resolve) => setTimeout(resolve, 20))
 const diagCall = fetched.find((item) => item.url.includes('/diag'))
 const diagBody = diagCall?.body ?? ''
 
-const pane = body.children.find((item) => item.className === 'dsh-av-split')
-const reopen = body.children.find((item) => item.className === 'dsh-av-reopen')
+const tabBody = byName('sidebar.right.pane.tab')
+const tabType = tabTypes[0]
 const checks = [
   ['load id 等于包名', captured.id === 'dsh-avatar-plus'],
-  ['工厂返回 inject:["slots"] 与 apply', JSON.stringify(exported.inject) === '["slots"]' && typeof exported.apply === 'function'],
-  ['主样式 + 群聊页样式都注入了', created.length === 2 && created.every((item) => item.dataset?.plugin?.startsWith('dsh-avatar-plus'))],
+  ['工厂注入 slots + 侧边栏服务，并导出 apply', Array.isArray(exported.inject) && exported.inject.includes('slots')
+    && exported.inject.includes('sidebarRightTabs') && typeof exported.apply === 'function'],
+  ['主样式注入了', created.length === 1 && created.every((item) => item.dataset?.plugin?.startsWith('dsh-avatar-plus'))],
   ['注册 settings.section 槽', section !== undefined],
   ['settings.section id 等于包名', section?.opts?.id === 'dsh-avatar-plus'],
   ['order 是数字', typeof section?.opts?.order === 'number'],
@@ -126,12 +131,14 @@ const checks = [
   ['注册会话探针到 conversation.composer.dock', probe !== undefined],
   ['探针 id 独立（不与设置页冲突）', probe?.opts?.id === 'dsh-avatar-plus-session'],
   ['探针组件是函数', typeof probe?.Component === 'function'],
-  ['两个槽的注册总数是 2', registrations.length === 2],
+  ['三个槽注册（设置页 / 探针 / 群聊 TAB）', registrations.length === 3],
   ['探针把 sessionId 上报到 /diag', diagBody.includes('session-probe-test')],
   ['探针事件名是 session', diagBody.includes('"event":"session"')],
-  ['群聊面板挂到了 body', pane !== undefined],
-  ['收起时露出的重开按钮也在', reopen !== undefined],
-  ['面板默认不显示（不再盖住对话）', pane?.style?.display === 'none'],
+  ['群聊注册成 sidebar.right.pane.tab', tabBody?.opts?.name === 'sidebar.right.pane.tab' && tabBody?.opts?.key === 'dsh-avatar-plus/group'],
+  ['群聊 TAB body 是函数', typeof tabBody?.Component === 'function'],
+  ['注册了群聊 TAB 类型（kind/title/guide）', tabType?.kind === 'dsh-avatar-plus.group' && typeof tabType?.title === 'function' && Array.isArray(tabType?.guide) && tabType.guide[0]?.id === 'group'],
+  ['类型标题是「群聊」', tabType?.title?.() === '群聊'],
+  ['不再往 body 上挂浮动面板', body.children.every((item) => item.className !== 'dsh-av-split')],
 ]
 
 let failed = 0

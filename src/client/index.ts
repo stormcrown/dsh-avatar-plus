@@ -11,12 +11,13 @@ import { getSettings, loadSettings, notify, reportDiag, setCurrentSession, setLa
 import { decorateStats, scheduleProcessRows, startLayer, stopLayer } from './dom-layer.js'
 import { STYLES } from './styles.js'
 import { AvatarPanel } from './panel.js'
-import { createGroupUi, type GroupUi } from './group-page.js'
+import { openGroupTab, registerGroupTab } from './group-tab.js'
 
-export const inject = ['slots']
+/** 需要的客户端服务：slots + 右侧边栏的 TAB 注册表与导航控制器。 */
+export const inject = ['slots', 'sidebarRightTabs', 'sidebarRight']
 
-/** 群聊页实例（apply 时创建；会话切换时让它按需重拉）。 */
-let groupUi: GroupUi | null = null
+/** 打开侧边栏里的「群聊」TAB（设置页按钮用）。 */
+export { openGroupTab }
 
 /** 会话探针：拿到 props.sessionId 写进全局状态，卸载时清掉。 */
 function SessionProbe(props: any): null {
@@ -26,7 +27,6 @@ function SessionProbe(props: any): null {
     last.current = id
     setCurrentSession(id)
     reportDiag({ event: 'session', sessionId: id, stats: decorateStats() })
-    groupUi?.refreshIfOpen()
     return () => {
       // 只有"当前还是这个会话"时才清；切到别的会话时那边会立即写入新 id。
       if (last.current === id) setCurrentSession('')
@@ -73,9 +73,8 @@ export function apply(ctx: any): void {
     order: 1000,
   }, SessionProbe))
 
-  // 5) 群聊页：右侧「对话 / 群聊」页签 + 覆盖式时间线（主 AI 与子智能体的往来）
-  groupUi = createGroupUi()
-  ctx.effect(() => () => { groupUi?.dispose(); groupUi = null })
+  // 5) 群聊页：右侧边栏的一个 TAB（不再挤占对话宽度）
+  registerGroupTab(ctx)
 
   // 6) 加载设置并同步层状态
   loadSettings()
