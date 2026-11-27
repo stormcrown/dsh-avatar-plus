@@ -12,9 +12,10 @@ import { decorateStats, scheduleProcessRows, startLayer, stopLayer } from './dom
 import { STYLES } from './styles.js'
 import { AvatarPanel } from './panel.js'
 import { openGroupTab, registerGroupTab } from './group-tab.js'
+import { registerI18n, tr } from './i18n.js'
 
 /** 需要的客户端服务：slots + 右侧边栏的 TAB 注册表与导航控制器。 */
-export const inject = ['slots', 'sidebarRightTabs', 'sidebarRight']
+export const inject = ['slots', 'sidebarRightTabs', 'sidebarRight', 'locale']
 
 /** 打开侧边栏里的「群聊」TAB（设置页按钮用）。 */
 export { openGroupTab }
@@ -63,7 +64,7 @@ export function apply(ctx: any): void {
     name: 'settings.section',
     id: 'dsh-avatar-plus',
     order: 16,
-    label: '头像',
+    label: tr('section.title'),
   }, AvatarPanel))
 
   // 4) 会话探针：会话作用域的 slot 会收到 sessionId；内容为空，只负责把 id 报给状态层
@@ -73,10 +74,13 @@ export function apply(ctx: any): void {
     order: 1000,
   }, SessionProbe))
 
-  // 5) 群聊页：右侧边栏的一个 TAB（不再挤占对话宽度）
+  // 5) 多语言字典
+  registerI18n(ctx)
+
+  // 6) 群聊页：右侧边栏的一个 TAB（不再挤占对话宽度）
   registerGroupTab(ctx)
 
-  // 6) 加载设置并同步层状态
+  // 7) 加载设置并同步层状态
   loadSettings()
   notify()
 }

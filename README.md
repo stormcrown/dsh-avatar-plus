@@ -1,5 +1,7 @@
 # dsh-avatar-plus
 
+中文 | [English](README.en.md)
+
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）的 Web 界面加头像：**每轮 AI 回复左侧**一个、**你的每条输入右侧**一个；可以**按会话单独设头像**（子智能体是独立会话，同样适用），还附带一个把主 AI、子智能体与你整合成时间线的**群聊页**。
 
 本项目基于 [Rabbit-bot-No-002/dsh-chat-avatar](https://github.com/Rabbit-bot-No-002/dsh-chat-avatar) 0.1.0（MIT）改造，包名改为 `dsh-avatar-plus`。原版的头像显示、设置模型与上传逻辑都保留着，下面是这一版**新增/重做**的部分。

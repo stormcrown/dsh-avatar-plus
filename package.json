@@ -1,6 +1,6 @@
 {
   "name": "dsh-avatar-plus",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "DSH Web 头像插件：AI/用户头像、导入即裁切、按会话与子智能体自定义头像与名字，附主 AI 与子智能体的群聊时间线。",
   "keywords": [
     "dsh",
@@ -37,6 +37,7 @@
     "lib",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "LICENSE"
   ],
   "dsh": {

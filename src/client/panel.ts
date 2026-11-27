@@ -6,6 +6,7 @@
  */
 import { createElement as h, useEffect, useState, type ChangeEvent } from 'react'
 import { openGroupTab } from './group-tab.js'
+import { tr } from './i18n.js'
 import {
   API,
   clearSession,
@@ -146,20 +147,20 @@ function AvatarCard({ kind, title, hint, config, onPick, onStatus, nameValue, na
           })
         : h('div', { className: 'dsh-av-preview dsh-av-preview-empty', 'data-shape': config.shape }, '未上传'),
     ),
-    h(Row, { label: '显示头像', hint: config.showAvatar ? '当前显示' : '当前隐藏' },
+    h(Row, { label: tr('label.show'), hint: config.showAvatar ? '当前显示' : '当前隐藏' },
       h(Toggle, { checked: config.showAvatar, onChange: (v) => patch({ showAvatar: v }) }),
     ),
-    h(Row, { label: '名字', hint: nameHint },
+    h(Row, { label: tr('label.name'), hint: nameHint },
       h('input', {
         className: 'dsh-av-input', type: 'text', placeholder: namePlaceholder, maxLength: 40,
         value: nameValue,
         onChange: (e: ChangeEvent<HTMLInputElement>) => onNameChange(e.target.value),
       }),
     ),
-    h(Row, { label: '上传图片', hint: '选了图会先裁切，再保存' },
-      h('span', { className: 'dsh-av-btn', onClick: () => { onStatus(''); onPick(kind) } }, '选择图片'),
+    h(Row, { label: tr('label.upload'), hint: '选了图会先裁切，再保存' },
+      h('span', { className: 'dsh-av-btn', onClick: () => { onStatus(''); onPick(kind) } }, tr('btn.pick')),
     ),
-    h(Row, { label: '头像大小', hint: `${AVATAR_MIN} – ${AVATAR_MAX} px` },
+    h(Row, { label: tr('label.avatarSize'), hint: `${AVATAR_MIN} – ${AVATAR_MAX} px` },
       h('input', {
         className: 'dsh-av-range', type: 'range', min: AVATAR_MIN, max: AVATAR_MAX, step: 1,
         value: size,
@@ -172,7 +173,7 @@ function AvatarCard({ kind, title, hint, config, onPick, onStatus, nameValue, na
       }),
       h('span', { className: 'dsh-av-size-val' }, size + ' px'),
     ),
-    h(Row, { label: '头像框形状', hint: '默认圆形' },
+    h(Row, { label: tr('label.shape'), hint: '默认圆形' },
       h('div', { className: 'dsh-av-seg' },
         AVATAR_SHAPES.map((shape) => h('button', {
           key: shape,
@@ -272,7 +273,7 @@ function SessionList({ onStatus }: { onStatus: (m: string) => void }) {
       h('div', { className: 'dsh-av-group' },
         item.ai ? h('img', { className: 'dsh-av-preview dsh-av-preview-xs', 'data-shape': 'circle', alt: 'AI 头像', src: previewSrc('ai', getAvatarVersion('ai'), item.id) }) : null,
         item.user ? h('img', { className: 'dsh-av-preview dsh-av-preview-xs', 'data-shape': 'circle', alt: '用户头像', src: previewSrc('user', getAvatarVersion('user'), item.id) }) : null,
-        h('span', { className: 'dsh-av-btn dsh-av-btn-quiet', onClick: () => { clearSession(item.id); onStatus('') } }, '删除'),
+        h('span', { className: 'dsh-av-btn dsh-av-btn-quiet', onClick: () => { clearSession(item.id); onStatus('') } }, tr('btn.delete')),
       ),
     )),
   )
@@ -286,9 +287,9 @@ function GroupCard() {
     saveSettings({ group: { ...group, ...next } })
   }
   return h('div', { className: 'dsh-av-card' },
-    h('div', { className: 'dsh-av-card-title' }, '群聊页'),
+    h('div', { className: 'dsh-av-card-title' }, tr('label.gridTitle')),
     h('div', { className: 'dsh-av-card-hint' }, '只影响右边那半页的排版，不改对话本身。'),
-    h(Row, { label: '头像大小', hint: `${GROUP_AVATAR_MIN} – ${GROUP_AVATAR_MAX} px` },
+    h(Row, { label: tr('label.avatarSize'), hint: `${GROUP_AVATAR_MIN} – ${GROUP_AVATAR_MAX} px` },
       h('input', {
         className: 'dsh-av-range', type: 'range', min: GROUP_AVATAR_MIN, max: GROUP_AVATAR_MAX, step: 1,
         value: group.avatarSize,
@@ -328,8 +329,8 @@ function GroupCard() {
         GROUP_FONT_PRESETS.map((name) => h('option', { key: name, value: name })),
       ),
     ),
-    h(Row, { label: '群聊页', hint: '在右侧边栏的 TAB 里打开（不占对话宽度）' },
-      h('span', { className: 'dsh-av-btn', onClick: () => { openGroupTab() } }, '打开群聊'),
+    h(Row, { label: tr('label.gridTitle'), hint: '在右侧边栏的 TAB 里打开（不占对话宽度）' },
+      h('span', { className: 'dsh-av-btn', onClick: () => { openGroupTab() } }, tr('btn.openGroup')),
     ),
     h(Row, { label: '气泡宽度', hint: '气泡最宽占面板的比例（头像另占）' },
       h('input', {
@@ -452,12 +453,12 @@ function NamesCard() {
   const save = (patch: Partial<NamesSettings>): void => { saveSettings({ names: patch }) }
 
   return h('div', { className: 'dsh-av-card' },
-    h('div', { className: 'dsh-av-card-title' }, '名字'),
+    h('div', { className: 'dsh-av-card-title' }, tr('label.namesTitle')),
     h('div', { className: 'dsh-av-card-hint' }, '「我的名字」「主 AI 名字」在上面两张头像卡里；这里配每个对话和每个子智能体的覆盖名。'),
 
     sessionId === ''
-      ? h(Row, { label: '当前会话', hint: '先打开一个对话' })
-      : h(Row, { label: '这个对话的主 AI', hint: '留空 = 主 AI' },
+      ? h(Row, { label: tr('label.session'), hint: '先打开一个对话' })
+      : h(Row, { label: tr('label.defaultAi'), hint: '留空 = 主 AI' },
           h('input', {
             className: 'dsh-av-input', type: 'text', placeholder: '主 AI', maxLength: 40,
             value: names.sessions[sessionId] ?? '',
@@ -516,7 +517,7 @@ function ColorField({ label, value, fallback, onChange }: ColorFieldProps) {
       value: value === '' ? fallback : value,
       onChange: (e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
     }),
-    h('span', { className: 'dsh-av-btn dsh-av-btn-quiet', onClick: () => onChange('') }, '跟随主题'),
+    h('span', { className: 'dsh-av-btn dsh-av-btn-quiet', onClick: () => onChange('') }, tr('btn.follow')),
   )
 }
 
@@ -562,11 +563,11 @@ function StyleCard() {
     return h('div', { className: 'dsh-av-palette-block' },
       h('div', { className: 'dsh-av-names-head' }, label),
       h(ColorField, {
-        label: '主 AI 气泡', value: current.main, fallback: '#3a4f6b',
+        label: tr('label.bubbleMain'), value: current.main, fallback: '#3a4f6b',
         onChange: (value: string) => set({ ...current, main: value === '' ? '#3a4f6b' : value }),
       }),
       h(ColorField, {
-        label: '我的气泡', value: current.user, fallback: '#31513d',
+        label: tr('label.bubbleUser'), value: current.user, fallback: '#31513d',
         onChange: (value: string) => set({ ...current, user: value === '' ? '#31513d' : value }),
       }),
       h('div', { className: 'dsh-av-member-row' },
@@ -589,7 +590,7 @@ function StyleCard() {
               user: key === 'dark' ? DEFAULT_GROUP_PALETTE.user : DEFAULT_GROUP_PALETTE_LIGHT.user,
               agents: [...(key === 'dark' ? DEFAULT_GROUP_PALETTE.agents : DEFAULT_GROUP_PALETTE_LIGHT.agents)],
             }),
-          }, '重置这套'),
+          }, tr('btn.resetPalette')),
         ),
       ),
     )
@@ -603,16 +604,16 @@ function StyleCard() {
   ]
 
   return h('div', { className: 'dsh-av-card' },
-    h('div', { className: 'dsh-av-card-title' }, '群聊配色'),
+    h('div', { className: 'dsh-av-card-title' }, tr('label.stylesTitle')),
     h('div', { className: 'dsh-av-card-hint' }, '留空（跟随主题）就用当前主题色；选过的颜色按你选的值显示。'),
-    h(Row, { label: '名字字体', hint: '系统字体名，留空 = 跟随主题' },
+    h(Row, { label: tr('label.nameFont'), hint: '系统字体名，留空 = 跟随主题' },
       h('input', {
         className: 'dsh-av-input', type: 'text', list: 'dsh-av-font-presets', placeholder: '继承主题',
         value: group.nameFont, maxLength: 60,
         onChange: (e: ChangeEvent<HTMLInputElement>) => patch({ nameFont: sanitizeFontName(e.target.value) }),
       }),
     ),
-    h(Row, { label: '名字字号', hint: `${GROUP_NAME_MIN} – ${GROUP_NAME_MAX} px` },
+    h(Row, { label: tr('label.nameSize'), hint: `${GROUP_NAME_MIN} – ${GROUP_NAME_MAX} px` },
       h('input', {
         className: 'dsh-av-range', type: 'range', min: GROUP_NAME_MIN, max: GROUP_NAME_MAX, step: 1,
         value: group.nameSize,
@@ -626,11 +627,11 @@ function StyleCard() {
       h('span', { className: 'dsh-av-size-val' }, group.nameSize + ' px'),
     ),
     h(ColorField, {
-      label: '名字颜色', value: group.nameColor, fallback: nameFallback,
+      label: tr('label.nameColor'), value: group.nameColor, fallback: nameFallback,
       onChange: (value: string) => patch({ nameColor: value }),
     }),
     h(ColorField, {
-      label: '气泡背景', value: group.bubbleColor, fallback: bubbleFallback,
+      label: tr('label.bubbleColor'), value: group.bubbleColor, fallback: bubbleFallback,
       onChange: (value: string) => patch({ bubbleColor: value }),
     }),
     paletteBlock('暗色主题色板（深色界面用）', 'dark'),
@@ -651,7 +652,7 @@ function StyleCard() {
               value: group.members[member.key]?.bubbleColor || bubbleFallback,
               onChange: (e: ChangeEvent<HTMLInputElement>) => setMember(member.key, { bubbleColor: e.target.value }),
             }),
-            h('span', { className: 'dsh-av-btn dsh-av-btn-quiet', onClick: () => setMember(member.key, { nameColor: '', bubbleColor: '' }) }, '跟随主题'),
+            h('span', { className: 'dsh-av-btn dsh-av-btn-quiet', onClick: () => setMember(member.key, { nameColor: '', bubbleColor: '' }) }, tr('btn.follow')),
           ),
         )),
   )
@@ -661,7 +662,7 @@ function HoverCard() {
   const settings = useSettings()
   const size = settings.hover.size
   return h('div', { className: 'dsh-av-card' },
-    h('div', { className: 'dsh-av-card-title' }, '悬停大图'),
+    h('div', { className: 'dsh-av-card-title' }, tr('label.hoverTitle')),
     h('div', { className: 'dsh-av-card-hint' }, '鼠标在任意头像上停 3 秒，弹出这张大图 + 名字（聊天区和群聊页都生效）。'),
     h(Row, { label: '大图尺寸', hint: `${HOVER_MIN} – ${HOVER_MAX} px` },
       h('input', {
@@ -714,7 +715,7 @@ export function AvatarPanel(): any {
   return h('div', { className: 'dsh-av-panel' },
     h(AvatarCard, {
       kind: 'ai',
-      title: 'AI 头像',
+      title: tr('card.ai'),
       hint: '显示在每轮最终 AI 回复的左侧',
       config: settings.ai,
       onPick: pickGlobal,
@@ -726,7 +727,7 @@ export function AvatarPanel(): any {
     }),
     h(AvatarCard, {
       kind: 'user',
-      title: '用户头像',
+      title: tr('card.user'),
       hint: '显示在你的每条输入右侧',
       config: settings.user,
       onPick: pickGlobal,
@@ -743,7 +744,7 @@ export function AvatarPanel(): any {
     h(StyleCard, null),
     h(HoverCard, null),
     h('div', { className: 'dsh-av-card' },
-      h(Row, { label: '启用插件', hint: '关闭后移除全部头像（设置保留）' },
+      h(Row, { label: tr('label.enabled'), hint: '关闭后移除全部头像（设置保留）' },
         h(Toggle, {
           checked: settings.plugin.enabled !== false,
           onChange: (v) => saveSettings({ plugin: { enabled: v } }),
@@ -756,7 +757,7 @@ export function AvatarPanel(): any {
             reportDiag({ sessionId: getCurrentSessionId(), stats: decorateStats(), sessions: getSessionSummaries().length })
             setStatus('已写入 diag.log')
           },
-        }, '写入诊断'),
+        }, tr('btn.writeDiag')),
       ),
     ),
     h('div', { className: 'dsh-av-status' }, status),

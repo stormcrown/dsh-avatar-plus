@@ -12,6 +12,7 @@ import { attachHoverCard } from './hover-card.js'
 import { bubbleColorFor, checkTheme, nameColorFor, onThemeChange } from './palette.js'
 import { GROUP_TAB_STYLES } from './group-tab-styles.js'
 import { GROUP_ICON_DATA_URL } from './group-icon-data.js'
+import { tr } from './i18n.js'
 
 const h = React.createElement
 
@@ -65,12 +66,12 @@ function wireGroupTab(c: any): boolean {
     kind: GROUP_TAB_KIND,
     priority: 'extension',
     keepMounted: true,
-    title: () => '群聊',
+    title: () => tr('tab.group'),
     guide: [{
       id: 'group',
       order: 10,
-      title: () => '群聊',
-      description: () => '主 AI 与子智能体的往来',
+      title: () => tr('tab.group'),
+      description: () => tr('tab.groupHint'),
       icon: GroupIcon,
     }],
   }))
@@ -132,11 +133,11 @@ function mountGroupTab(host: HTMLElement, readSession: () => string): () => void
   head.className = 'dsh-av-tab-head'
   const title = document.createElement('span')
   title.className = 'dsh-av-tab-title'
-  title.textContent = '群聊'
+  title.textContent = tr('tab.group')
   const refresh = document.createElement('button')
   refresh.type = 'button'
   refresh.className = 'dsh-av-tab-refresh'
-  refresh.textContent = '刷新'
+  refresh.textContent = tr('btn.refresh')
   const meta = document.createElement('span')
   meta.className = 'dsh-av-tab-meta'
   head.append(title, refresh, meta)
@@ -146,7 +147,7 @@ function mountGroupTab(host: HTMLElement, readSession: () => string): () => void
   const toBottom = document.createElement('button')
   toBottom.type = 'button'
   toBottom.className = 'dsh-av-to-bottom'
-  toBottom.textContent = '↓ 最新'
+  toBottom.textContent = tr('btn.latest')
   toBottom.style.display = 'none'
   host.append(head, feed, toBottom)
 
@@ -250,7 +251,7 @@ function mountGroupTab(host: HTMLElement, readSession: () => string): () => void
     seenKeys.clear()
     if (buffer.length === 0) {
       shownCount = 0
-      renderEmpty('这个对话里还没有子智能体活动。')
+      renderEmpty(tr('msg.empty'))
       return
     }
     shownCount = Math.min(pageSize(), buffer.length)
@@ -314,22 +315,22 @@ function mountGroupTab(host: HTMLElement, readSession: () => string): () => void
     session = readSession()
     if (session === '') {
       buffer = []
-      meta.textContent = '未绑定会话'
-      renderEmpty('先打开一个对话。')
+      meta.textContent = tr('msg.unbound')
+      renderEmpty(tr('msg.noSession'))
       return
     }
     if (inflightFull === session) return
     inflightFull = session
     if (showLoading) {
-      meta.textContent = '加载中…'
-      renderEmpty('加载中…')
+      meta.textContent = tr('msg.loading')
+      renderEmpty(tr('msg.loading'))
     }
     try {
       const response = await fetch(`${API}/group?session=${encodeURIComponent(session)}`)
       const payload = (await response.json()) as GroupPayload
       if (disposed) return
       if (!payload || payload.ok !== true) {
-        meta.textContent = '读取失败'
+        meta.textContent = tr('msg.loadFailed')
         renderEmpty('Host 读不到这个会话的日志：' + (payload?.error ?? String(response.status)))
         return
       }
@@ -342,7 +343,7 @@ function mountGroupTab(host: HTMLElement, readSession: () => string): () => void
       renderFeed()
     } catch (error) {
       if (!disposed) {
-        meta.textContent = '读取失败'
+        meta.textContent = tr('msg.loadFailed')
         renderEmpty('请求出错：' + String(error))
       }
     } finally {
