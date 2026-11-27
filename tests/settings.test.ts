@@ -5,6 +5,7 @@ import {
   AVATAR_MIN,
   DEFAULT_AVATAR_SIZE,
   DEFAULT_GROUP_PALETTE,
+  DEFAULT_GROUP_PALETTE_LIGHT,
   DEFAULT_SETTINGS,
   GROUP_FONT_FALLBACK,
   GROUP_FONT_NAME_MAX,
@@ -280,4 +281,19 @@ test('群聊分页：默认每次 60 条，钳到 20–300', () => {
   assert.equal(sanitizeSettings({ group: { pageSize: 1 } }, DEFAULT_SETTINGS).group.pageSize, 20)
   assert.equal(sanitizeSettings({ group: { pageSize: 9999 } }, DEFAULT_SETTINGS).group.pageSize, 300)
   assert.equal(sanitizeSettings({ group: { pageSize: 120 } }, DEFAULT_SETTINGS).group.pageSize, 120)
+})
+test('亮/暗两套色板：默认值、按主题取值、可只改一套', () => {
+  const base = sanitizeSettings({}, DEFAULT_SETTINGS)
+  assert.equal(base.group.palettes.dark.main, DEFAULT_GROUP_PALETTE.main)
+  assert.equal(base.group.palettes.light.main, DEFAULT_GROUP_PALETTE_LIGHT.main)
+  assert.equal(base.group.palettes.light.agents.length, DEFAULT_GROUP_PALETTE_LIGHT.agents.length)
+  // 暗色比原版浅（原来的 #243447 太深）
+  assert.notEqual(base.group.palettes.dark.main, '#243447')
+
+  const custom = sanitizeSettings({ group: { palettes: { light: { main: '#ffffff', user: 'bad', agents: ['#eeeeee'] } } } }, base)
+  assert.equal(custom.group.palettes.light.main, '#ffffff')
+  assert.equal(custom.group.palettes.light.user, '')
+  assert.deepEqual(custom.group.palettes.light.agents, ['#eeeeee'])
+  // 没动的那套保持原样
+  assert.equal(custom.group.palettes.dark.main, base.group.palettes.dark.main)
 })

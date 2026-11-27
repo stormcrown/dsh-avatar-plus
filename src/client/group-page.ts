@@ -470,6 +470,35 @@ export function createGroupUi(): GroupUi {
     updateToBottom()
   }
 
+  /** 当前主题：按主题背景色的亮度判断（亮/暗）。 */
+  let themeCache: 'light' | 'dark' | '' = ''
+  const detectTheme = (): 'light' | 'dark' => {
+    try {
+      const probe = document.createElement('span')
+      probe.style.cssText = 'display:none;background:var(--dsw-alias-bg-base,#141414);color:var(--dsw-alias-label-primary,#ddd)'
+      document.body.appendChild(probe)
+      const color = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      const match = /rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color)
+      if (match === null) return 'dark'
+      const r = Number(match[1]); const g = Number(match[2]); const b = Number(match[3])
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5 ? 'light' : 'dark'
+    } catch {
+      return 'dark'
+    }
+  }
+  const currentTheme = (): 'light' | 'dark' => {
+    if (themeCache === '') themeCache = detectTheme()
+    return themeCache
+  }
+  /** 按主题取色板（新字段 palettes，旧配置回落到 palette）。 */
+  const activePalette = (): { main: string; user: string; agents: string[] } => {
+    const group = getSettings().group
+    const theme = currentTheme()
+    const set = group.palettes?.[theme]
+    if (set !== undefined) return set
+    return group.palette
+  }
   /** 用 childId 算一个稳定的色板下标（同一个人每次刷新颜色不变）。 */
   const paletteIndex = (key: string, size: number): number => {
     if (size <= 0) return 0
@@ -479,6 +508,22 @@ export function createGroupUi(): GroupUi {
       hash = Math.imul(hash, 16777619)
     }
     return Math.abs(hash) % size
+  }
+
+  /** 主题切换后重画当前窗口（保留滚动位置与已展开的页数）。 */
+  const rerenderForTheme = (): void => {
+    if (!visible || buffer.length === 0) return
+    const keep = shownCount
+    const scrollTop = feed.scrollTop
+    const atBottom = feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 48
+    renderFeed({ ok: true, session: currentSession(), children: lastPayload?.children ?? [], entries: buffer, records: 0 })
+    let guard = 0
+    while (shownCount < keep && guard < 40) {
+      if (!prependOlder()) break
+      guard += 1
+    }
+    feed.scrollTop = atBottom ? feed.scrollHeight : scrollTop
+    updateToBottom()
   }
 
   const entryNode = (entry: GroupEntry): HTMLElement => {
@@ -505,11 +550,12 @@ export function createGroupUi(): GroupUi {
     const group = getSettings().group
     const memberStyle = memberKey === '' ? undefined : group.members[memberKey]
     // 气泡色：成员自定义 > 色板（主 AI / 我 / 子智能体按 childId 轮换）；派活/汇报保持透明
+    const palette = activePalette()
     let bubbleColor = memberStyle?.bubbleColor ?? ''
-    if (bubbleColor === '' && entry.role === 'main') bubbleColor = group.palette.main
-    if (bubbleColor === '' && entry.role === 'user') bubbleColor = group.palette.user
+    if (bubbleColor === '' && entry.role === 'main') bubbleColor = palette.main
+    if (bubbleColor === '' && entry.role === 'user') bubbleColor = palette.user
     if (bubbleColor === '' && entry.role === 'subagent' && entry.childId !== null) {
-      bubbleColor = group.palette.agents[paletteIndex(entry.childId, group.palette.agents.length)] ?? ''
+      bubbleColor = palette.agents[paletteIndex(entry.childId, palette.agents.length)] ?? ''
     }
     if (entry.role === 'event') bubbleColor = memberStyle?.bubbleColor ?? ''
     if (bubbleColor !== '') bubble.style.background = bubbleColor
@@ -617,6 +663,22 @@ export function createGroupUi(): GroupUi {
 
 
 
+  // 主题切换 → 换一套色板重画（亮色/暗色各一套）
+  const themeObserver = typeof MutationObserver === 'function'
+    ? new MutationObserver(() => {
+        try {
+          const next = detectTheme()
+          if (next === themeCache) return
+          themeCache = next
+          rerenderForTheme()
+        } catch { /* ignore */ }
+      })
+    : null
+  try {
+    themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] })
+    themeObserver?.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] })
+  } catch { /* ignore */ }
+
   const initial = window.setTimeout(() => { try { void load() } catch { /* ignore */ } }, 700)
 
   return {
@@ -625,6 +687,7 @@ export function createGroupUi(): GroupUi {
       window.removeEventListener('resize', onResize)
       try { resizeObserver?.disconnect() } catch { /* ignore */ }
       try { chatObserver?.disconnect() } catch { /* ignore */ }
+      try { themeObserver?.disconnect() } catch { /* ignore */ }
       unsubAppearance()
       restoreHost()
       pane.remove()

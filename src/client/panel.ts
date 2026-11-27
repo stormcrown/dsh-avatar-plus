@@ -26,6 +26,7 @@ import {
   AVATAR_MIN,
   AVATAR_SHAPES,
   DEFAULT_GROUP_PALETTE,
+  DEFAULT_GROUP_PALETTE_LIGHT,
   GROUP_AGENT_MAX,
   GROUP_AGENT_MIN,
   GROUP_AVATAR_MAX,
@@ -55,6 +56,7 @@ import {
   type AvatarShape,
   type GroupSettings,
   type KindSettings,
+  type GroupPalette,
   type NamesSettings,
 } from '../pure/settings.js'
 import { decorateStats } from './dom-layer.js'
@@ -508,6 +510,47 @@ function StyleCard() {
     saveSettings({ group: { ...group, members } })
   }
 
+  /** 一套色板的编辑器：主 AI / 我 / 子智能体轮换色。 */
+  const paletteBlock = (label: string, key: 'dark' | 'light') => {
+    const current = group.palettes[key]
+    const set = (next: GroupPalette): void => {
+      saveSettings({ group: { ...group, palettes: { ...group.palettes, [key]: next } } })
+    }
+    return h('div', { className: 'dsh-av-palette-block' },
+      h('div', { className: 'dsh-av-names-head' }, label),
+      h(ColorField, {
+        label: '主 AI 气泡', value: current.main, fallback: '#3a4f6b',
+        onChange: (value: string) => set({ ...current, main: value === '' ? '#3a4f6b' : value }),
+      }),
+      h(ColorField, {
+        label: '我的气泡', value: current.user, fallback: '#31513d',
+        onChange: (value: string) => set({ ...current, user: value === '' ? '#31513d' : value }),
+      }),
+      h('div', { className: 'dsh-av-member-row' },
+        h('code', { className: 'dsh-av-sid' }, `子智能体色板（${current.agents.length}）`),
+        h('div', { className: 'dsh-av-group' },
+          current.agents.map((color, index) => h('input', {
+            key: `${key}-${index}`,
+            className: 'dsh-av-color', type: 'color', title: `子智能体 ${index + 1}`,
+            value: color,
+            onChange: (e: ChangeEvent<HTMLInputElement>) => {
+              const agents = [...current.agents]
+              agents[index] = e.target.value
+              set({ ...current, agents })
+            },
+          })),
+          h('span', {
+            className: 'dsh-av-btn dsh-av-btn-quiet',
+            onClick: () => set({
+              main: key === 'dark' ? DEFAULT_GROUP_PALETTE.main : DEFAULT_GROUP_PALETTE_LIGHT.main,
+              user: key === 'dark' ? DEFAULT_GROUP_PALETTE.user : DEFAULT_GROUP_PALETTE_LIGHT.user,
+              agents: [...(key === 'dark' ? DEFAULT_GROUP_PALETTE.agents : DEFAULT_GROUP_PALETTE_LIGHT.agents)],
+            }),
+          }, '重置这套'),
+        ),
+      ),
+    )
+  }
   const nameFallback = themeColor('--dsw-alias-label-secondary', '#999999')
   const bubbleFallback = themeColor('--dsw-alias-bg-layer-1', '#1e1e1e')
   const members = [
@@ -542,34 +585,8 @@ function StyleCard() {
       label: '气泡背景', value: group.bubbleColor, fallback: bubbleFallback,
       onChange: (value: string) => patch({ bubbleColor: value }),
     }),
-    h('div', { className: 'dsh-av-names-head', style: { marginTop: '10px' } }, '默认气泡色板（会写进配置文件）'),
-    h(ColorField, {
-      label: '主 AI 气泡', value: group.palette.main, fallback: bubbleFallback,
-      onChange: (value: string) => patch({ palette: { ...group.palette, main: value === '' ? bubbleFallback : value } }),
-    }),
-    h(ColorField, {
-      label: '我的气泡', value: group.palette.user, fallback: bubbleFallback,
-      onChange: (value: string) => patch({ palette: { ...group.palette, user: value === '' ? bubbleFallback : value } }),
-    }),
-    h('div', { className: 'dsh-av-member-row' },
-      h('code', { className: 'dsh-av-sid' }, `子智能体色板（${group.palette.agents.length}）`),
-      h('div', { className: 'dsh-av-group' },
-        group.palette.agents.map((color, index) => h('input', {
-          key: `pal-${index}`,
-          className: 'dsh-av-color', type: 'color', title: `子智能体 ${index + 1}`,
-          value: color,
-          onChange: (e: ChangeEvent<HTMLInputElement>) => {
-            const agents = [...group.palette.agents]
-            agents[index] = e.target.value
-            patch({ palette: { ...group.palette, agents } })
-          },
-        })),
-        h('span', {
-          className: 'dsh-av-btn dsh-av-btn-quiet',
-          onClick: () => patch({ palette: { ...group.palette, agents: [...DEFAULT_GROUP_PALETTE.agents] } }),
-        }, '重置色板'),
-      ),
-    ),
+    paletteBlock('暗色主题色板（深色界面用）', 'dark'),
+    paletteBlock('亮色主题色板（浅色界面用）', 'light'),
     h('div', { className: 'dsh-av-names-head', style: { marginTop: '10px' } }, '每个成员（名字颜色 / 气泡颜色）'),
     members.length === 0
       ? h('div', { className: 'dsh-av-hint' }, '先打开一个对话。')

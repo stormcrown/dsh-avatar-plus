@@ -98,8 +98,10 @@ export interface GroupSettings {
   bubbleColor: string
   /** 每个成员（main / user / childId）的单独配色。 */
   members: Record<string, MemberStyle>
-  /** 默认气泡配色（写进配置文件；子智能体按 childId 哈希轮着用）。 */
+  /** 默认气泡配色（兼容旧字段；等于 palettes.dark）。 */
   palette: GroupPalette
+  /** 亮色 / 暗色两套色板，按主题自动选。 */
+  palettes: { light: GroupPalette; dark: GroupPalette }
   /** 派活/汇报这类事件最多保留多少条。 */
   maxEvents: number
   /** 主 AI 正文最多保留多少条。 */
@@ -155,20 +157,39 @@ export interface GroupPalette {
 
 export const PALETTE_AGENT_MAX = 24
 
+/** 暗色主题：比原来浅一档，仍压得住深色背景。 */
 export const DEFAULT_GROUP_PALETTE: GroupPalette = {
-  main: '#243447',
-  user: '#1f3a2b',
+  main: '#3a4f6b',
+  user: '#31513d',
   agents: [
-    '#3a2f4a',
-    '#4a3527',
-    '#2f4a3a',
-    '#4a2f3a',
-    '#2f3a4a',
-    '#4a4430',
-    '#33452f',
-    '#44302f',
-    '#2f4247',
-    '#3d3350',
+    '#4a3b63',
+    '#5a4330',
+    '#35584a',
+    '#5c3a49',
+    '#35485e',
+    '#5c553b',
+    '#3d5439',
+    '#543b39',
+    '#354e55',
+    '#4a3d63',
+  ],
+}
+
+/** 亮色主题：浅底 + 同色系淡淡一层。 */
+export const DEFAULT_GROUP_PALETTE_LIGHT: GroupPalette = {
+  main: '#dbeafe',
+  user: '#dcf5e3',
+  agents: [
+    '#ece4ff',
+    '#ffe8d6',
+    '#d9f2e2',
+    '#ffe0e9',
+    '#e2eafc',
+    '#fff3cf',
+    '#e6f5d8',
+    '#ffe1dc',
+    '#d9f0f4',
+    '#e9e2fb',
   ],
 }
 
@@ -181,6 +202,21 @@ export function sanitizeColor(value: unknown): string {
 }
 
 const MAX_MEMBER_STYLES = 400
+
+/** 两套色板：各自按 pickPalette 净化；缺一套就继承另一套。 */
+function pickPalettes(value: unknown, fallback: { light: GroupPalette; dark: GroupPalette } | GroupPalette): { light: GroupPalette; dark: GroupPalette } {
+  const base = 'dark' in fallback
+    ? fallback
+    : { dark: fallback as GroupPalette, light: DEFAULT_GROUP_PALETTE_LIGHT }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return { dark: pickPalette(undefined, base.dark), light: pickPalette(undefined, base.light) }
+  }
+  const raw = value as Record<string, unknown>
+  return {
+    dark: pickPalette(raw.dark, base.dark),
+    light: pickPalette(raw.light, base.light),
+  }
+}
 
 /** 色板净化：颜色非法就退回默认值；主 AI / 我 各一个，子智能体最多 24 个。 */
 function pickPalette(value: unknown, fallback: GroupPalette | undefined): GroupPalette {
@@ -227,6 +263,10 @@ export const DEFAULT_GROUP_SETTINGS: GroupSettings = {
   messageWidth: 92,
   panelRatio: 45,
   palette: { main: DEFAULT_GROUP_PALETTE.main, user: DEFAULT_GROUP_PALETTE.user, agents: [...DEFAULT_GROUP_PALETTE.agents] },
+  palettes: {
+    dark: { main: DEFAULT_GROUP_PALETTE.main, user: DEFAULT_GROUP_PALETTE.user, agents: [...DEFAULT_GROUP_PALETTE.agents] },
+    light: { main: DEFAULT_GROUP_PALETTE_LIGHT.main, user: DEFAULT_GROUP_PALETTE_LIGHT.user, agents: [...DEFAULT_GROUP_PALETTE_LIGHT.agents] },
+  },
   nameFont: '',
   nameSize: 12,
   nameColor: '',
@@ -393,6 +433,7 @@ function pickGroup(value: unknown, fallback: GroupSettings): GroupSettings {
     bubbleColor: typeof raw.bubbleColor === 'string' ? sanitizeColor(raw.bubbleColor) : fallback.bubbleColor,
     members: pickMemberStyles(raw.members, fallback.members),
     palette: pickPalette(raw.palette, fallback.palette),
+    palettes: pickPalettes(raw.palettes, fallback.palettes ?? fallback.palette),
     maxEvents: clampRange(raw.maxEvents, GROUP_EVENTS_MIN, GROUP_EVENTS_MAX, fallback.maxEvents),
     mainText: clampRange(raw.mainText, GROUP_MAIN_MIN, GROUP_MAIN_MAX, fallback.mainText),
     agentText: clampRange(raw.agentText, GROUP_AGENT_MIN, GROUP_AGENT_MAX, fallback.agentText),
