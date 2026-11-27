@@ -4,6 +4,7 @@ import {
   AVATAR_MAX,
   AVATAR_MIN,
   DEFAULT_AVATAR_SIZE,
+  agentColorIndex,
   DEFAULT_GROUP_PALETTE,
   DEFAULT_GROUP_PALETTE_LIGHT,
   DEFAULT_SETTINGS,
@@ -300,7 +301,15 @@ test('亮/暗两套色板：默认值、按主题取值、可只改一套', () =
 test('悬停大图尺寸：默认 192，钳到 96–320', () => {
   assert.equal(DEFAULT_SETTINGS.hover.size, 192)
   assert.equal(sanitizeSettings({ hover: { size: 10 } }, DEFAULT_SETTINGS).hover.size, 96)
-  assert.equal(sanitizeSettings({ hover: { size: 9999 } }, DEFAULT_SETTINGS).hover.size, 320)
+  assert.equal(sanitizeSettings({ hover: { size: 9999 } }, DEFAULT_SETTINGS).hover.size, 512)
   assert.equal(sanitizeSettings({ hover: { size: 240 } }, DEFAULT_SETTINGS).hover.size, 240)
   assert.equal(sanitizeSettings({}, DEFAULT_SETTINGS).hover.size, 192)
+})
+test('色板下标：同一 childId 永远同色，且落在范围内', () => {
+  const first = agentColorIndex('child-abc', 10)
+  assert.equal(agentColorIndex('child-abc', 10), first)
+  assert.ok(first >= 0 && first < 10)
+  assert.equal(agentColorIndex('x', 0), 0)
+  const spread = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((n) => agentColorIndex('child-' + n, 10)))
+  assert.ok(spread.size >= 3)
 })

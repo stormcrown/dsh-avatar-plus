@@ -1,6 +1,6 @@
 {
   "name": "dsh-avatar-plus",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "DSH Web 头像插件：AI/用户头像、导入即裁切、按会话与子智能体自定义头像与名字，附主 AI 与子智能体的群聊时间线。",
   "keywords": [
     "dsh",
@@ -11,7 +11,7 @@
   ],
   "type": "module",
   "license": "MIT",
-  "author": "stormcrown","contributors": [{"name": "Rabbit-bot-No-002","url": "https://github.com/Rabbit-bot-No-002"}],
+  "author": "deepseek","contributors": [{"name": "Rabbit-bot-No-002","url": "https://github.com/Rabbit-bot-No-002"}],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/stormcrown/dsh-avatar-plus.git"

@@ -9,6 +9,7 @@
  */
 import { avatarSrc, effectiveKind, getSettings, hasAvatar } from './state.js'
 import { attachHoverCard } from './hover-card.js'
+import { nameColorFor, onThemeChange } from './palette.js'
 import { clampSize } from '../pure/settings.js'
 import type { AvatarKind } from '../pure/avatars.js'
 
@@ -22,6 +23,7 @@ const IMG = 'dsh-av-avatar'
 const DEBOUNCE_MS = 300
 
 let observer: MutationObserver | null = null
+let unsubTheme: (() => void) | null = null
 let timer: number | null = null
 let active = false
 
@@ -56,6 +58,49 @@ export function scheduleProcessRows(): void {
  * 把某一侧的头像贴到给定行上；不在目标集合里的同类包裹层一律清掉
  * （覆盖「关掉显示」「换过目标行」「React 重建了行」三种残留）。
  */
+/** 这一侧该显示的名字。 */
+function displayNameFor(kind: AvatarKind): string {
+  const names = getSettings().names
+  if (kind === 'ai') {
+    const session = document.querySelector('[data-conversation-session]')?.getAttribute('data-conversation-session') ?? ''
+    return (session !== '' ? names.sessions[session] : '') || names.ai || '主 AI'
+  }
+  return names.user || '我'
+}
+
+/** 头像下面挂一个小名字（颜色跟群聊页同一套规则：默认取它自己的气泡色）。 */
+function applyLabel(img: HTMLImageElement, kind: AvatarKind, size: number): void {
+  const wrap = img.parentElement
+  if (wrap === null) return
+  let label = wrap.querySelector<HTMLElement>(':scope > .dsh-av-name')
+  if (label === null) {
+    label = document.createElement('span')
+    label.className = 'dsh-av-name'
+    wrap.appendChild(label)
+  }
+  const name = displayNameFor(kind)
+  if (label.textContent !== name) label.textContent = name
+  label.title = name
+  label.style.maxWidth = size + 'px'
+  label.style.fontSize = Math.max(9, Math.round(size * 0.4)) + 'px'
+  const color = nameColorFor(kind === 'ai' ? 'main' : 'user')
+  if (color !== '') label.style.color = color
+  else label.style.removeProperty('color')
+}
+
+/** 主题切换时把已有名字的颜色刷新一遍（不用重排布局）。 */
+function refreshLabels(): void {
+  for (const label of Array.from(document.querySelectorAll<HTMLElement>('.dsh-av-name'))) {
+    const wrap = label.parentElement
+    if (wrap === null) continue
+    const kind: AvatarKind = wrap.classList.contains(WRAP.ai) ? 'ai' : 'user'
+    const color = nameColorFor(kind === 'ai' ? 'main' : 'user')
+    if (color !== '') label.style.color = color
+    else label.style.removeProperty('color')
+    const name = displayNameFor(kind)
+    if (label.textContent !== name) label.textContent = name
+  }
+}
 function decorate(kind: AvatarKind, rows: HTMLElement[]): void {
   const cfg = effectiveKind(kind)
   const live = cfg.showAvatar && hasAvatar(kind)
@@ -69,6 +114,7 @@ function decorate(kind: AvatarKind, rows: HTMLElement[]): void {
       img.style.width = img.style.height = size + 'px'
       img.dataset.shape = cfg.shape
       if (img.getAttribute('src') !== src) img.src = src
+      applyLabel(img, kind, size)
       // 停 3 秒看大图 + 名字
       if (img.dataset.hoverBound !== '1') {
         img.dataset.hoverBound = '1'

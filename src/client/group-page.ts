@@ -12,6 +12,7 @@
 import { API, getAvatarVersion, getCurrentSessionId, getSettings, reportDiag, saveSettings, subscribe } from './state.js'
 import { groupFontFamily } from '../pure/settings.js'
 import { attachHoverCard } from './hover-card.js'
+import { bubbleColorFor, checkTheme, nameColorFor, onThemeChange } from './palette.js'
 
 interface GroupEntry {
   time: number
@@ -472,45 +473,6 @@ export function createGroupUi(): GroupUi {
   }
 
   /** 当前主题：按主题背景色的亮度判断（亮/暗）。 */
-  let themeCache: 'light' | 'dark' | '' = ''
-  const detectTheme = (): 'light' | 'dark' => {
-    try {
-      const probe = document.createElement('span')
-      probe.style.cssText = 'display:none;background:var(--dsw-alias-bg-base,#141414);color:var(--dsw-alias-label-primary,#ddd)'
-      document.body.appendChild(probe)
-      const color = getComputedStyle(probe).backgroundColor
-      probe.remove()
-      const match = /rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color)
-      if (match === null) return 'dark'
-      const r = Number(match[1]); const g = Number(match[2]); const b = Number(match[3])
-      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5 ? 'light' : 'dark'
-    } catch {
-      return 'dark'
-    }
-  }
-  const currentTheme = (): 'light' | 'dark' => {
-    if (themeCache === '') themeCache = detectTheme()
-    return themeCache
-  }
-  /** 按主题取色板（新字段 palettes，旧配置回落到 palette）。 */
-  const activePalette = (): { main: string; user: string; agents: string[] } => {
-    const group = getSettings().group
-    const theme = currentTheme()
-    const set = group.palettes?.[theme]
-    if (set !== undefined) return set
-    return group.palette
-  }
-  /** 用 childId 算一个稳定的色板下标（同一个人每次刷新颜色不变）。 */
-  const paletteIndex = (key: string, size: number): number => {
-    if (size <= 0) return 0
-    let hash = 2166136261
-    for (let index = 0; index < key.length; index += 1) {
-      hash ^= key.charCodeAt(index)
-      hash = Math.imul(hash, 16777619)
-    }
-    return Math.abs(hash) % size
-  }
-
   /** 主题切换后重画当前窗口（保留滚动位置与已展开的页数）。 */
   const rerenderForTheme = (): void => {
     if (!visible || buffer.length === 0) return
@@ -548,22 +510,10 @@ export function createGroupUi(): GroupUi {
     bubble.className = 'dsh-av-msg-bubble'
     // 每个成员可以单独配色；没配就跟随全局/主题
     const memberKey = entry.role === 'main' ? 'main' : entry.role === 'user' ? 'user' : entry.childId ?? ''
-    const group = getSettings().group
-    const memberStyle = memberKey === '' ? undefined : group.members[memberKey]
-    // 气泡色：成员自定义 > 色板（主 AI / 我 / 子智能体按 childId 轮换）；派活/汇报保持透明
-    const palette = activePalette()
-    let bubbleColor = memberStyle?.bubbleColor ?? ''
-    if (bubbleColor === '' && entry.role === 'main') bubbleColor = palette.main
-    if (bubbleColor === '' && entry.role === 'user') bubbleColor = palette.user
-    if (bubbleColor === '' && entry.role === 'subagent' && entry.childId !== null) {
-      bubbleColor = palette.agents[paletteIndex(entry.childId, palette.agents.length)] ?? ''
-    }
-    if (entry.role === 'event') bubbleColor = memberStyle?.bubbleColor ?? ''
+    // 气泡/名字配色：和群聊页同一套规则（由 palette.ts 统一算）
+    const bubbleColor = entry.role === 'event' ? '' : bubbleColorFor(memberKey)
     if (bubbleColor !== '') bubble.style.background = bubbleColor
-    // 名字颜色：成员自定义 > 自己的气泡色 > 全局名字色（CSS 变量）> 主题
-    let nameColor = memberStyle?.nameColor ?? ''
-    if (nameColor === '' && bubbleColor !== '') nameColor = bubbleColor
-    else if (nameColor === '' && group.nameColor !== '') nameColor = group.nameColor
+    const nameColor = nameColorFor(memberKey)
     if (nameColor !== '') name.style.color = nameColor
     const text = document.createElement('div')
     text.className = 'dsh-av-msg-text'
@@ -667,15 +617,9 @@ export function createGroupUi(): GroupUi {
 
 
   // 主题切换 → 换一套色板重画（亮色/暗色各一套）
+  const unsubTheme = onThemeChange(() => { try { rerenderForTheme() } catch { /* ignore */ } })
   const themeObserver = typeof MutationObserver === 'function'
-    ? new MutationObserver(() => {
-        try {
-          const next = detectTheme()
-          if (next === themeCache) return
-          themeCache = next
-          rerenderForTheme()
-        } catch { /* ignore */ }
-      })
+    ? new MutationObserver(() => { try { checkTheme() } catch { /* ignore */ } })
     : null
   try {
     themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] })
@@ -691,6 +635,7 @@ export function createGroupUi(): GroupUi {
       try { resizeObserver?.disconnect() } catch { /* ignore */ }
       try { chatObserver?.disconnect() } catch { /* ignore */ }
       try { themeObserver?.disconnect() } catch { /* ignore */ }
+      unsubTheme()
       unsubAppearance()
       restoreHost()
       pane.remove()
@@ -705,7 +650,7 @@ export function createGroupUi(): GroupUi {
 function formatTime(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return ''
   const date = new Date(ms)
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`
 }
 
 const GROUP_STYLES = `

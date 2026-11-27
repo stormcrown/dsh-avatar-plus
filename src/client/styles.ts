@@ -9,6 +9,8 @@ export const STYLES = `
   border:1px solid var(--dsw-alias-border-l1,#555);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 /* 方形＝按比例圆角（25% 与尺寸等比，16px 与 128px 观感一致；想更方改小、更圆改大） */
 .dsh-av-avatar[data-shape="square"]{border-radius:25%}
+/* 头像下的小名字（颜色由 palette 按群聊规则设置） */.dsh-av-name{display:block;text-align:center;line-height:1.15;font-weight:600;
+  color:var(--dsw-alias-label-secondary,#999);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @container (max-width:900px){
   .dsh-av-aiavatar{position:static;float:left;margin:2px 8px 4px 0}
   .dsh-av-useravatar{position:static;float:right;margin:2px 0 4px 8px}

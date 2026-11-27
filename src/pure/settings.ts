@@ -67,7 +67,7 @@ export interface HoverSettings {
 }
 
 export const HOVER_MIN = 96
-export const HOVER_MAX = 320
+export const HOVER_MAX = 512
 export const HOVER_DEFAULT = 192
 
 export interface NamesSettings {
@@ -200,6 +200,17 @@ export const DEFAULT_GROUP_PALETTE_LIGHT: GroupPalette = {
     '#d9f0f4',
     '#e9e2fb',
   ],
+}
+
+/** 用 childId 算一个稳定的色板下标（同一个人颜色不变，可直接单测）。 */
+export function agentColorIndex(key: string, size: number): number {
+  if (size <= 0) return 0
+  let hash = 2166136261
+  for (let index = 0; index < key.length; index += 1) {
+    hash ^= key.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return Math.abs(hash) % size
 }
 
 /** 颜色净化：只留 #rgb / #rrggbb，其余一律当"跟随主题"。 */
