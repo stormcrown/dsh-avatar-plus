@@ -64,13 +64,19 @@ export const inject = ['webServer']
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
 const TEXT_HEADERS = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
 
-// 信任判据：Host 必须是本机回环（防 DNS rebinding）；浏览器请求的 Origin 还须与 Host 同源（防 CSRF）。
-// 非浏览器客户端不带 Origin，直接放行。
+// 信任判据（三道）：
+//  1. Host 必须是本机回环 —— 防 DNS rebinding；
+//  2. 浏览器请求的 Origin 必须与 Host 同源 —— 防跨站 fetch/表单；
+//  3. 浏览器请求的 Sec-Fetch-Site 必须是 same-origin / none —— 这一条连 <img>、<script>
+//     这类不带 Origin 的简单请求也挡住（浏览器不允许页面伪造这个头）。
+// 非浏览器客户端（curl / 本机脚本）不带这些头，按回环信任，与之前一致。
 const LOCAL_HOST_RE = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i
 
 function trustedRequest(req: any): boolean {
-  const { host = '', origin = '' } = req.headers ?? {}
+  const { host = '', origin = '', 'sec-fetch-site': fetchSite = '' } = req.headers ?? {}
   if (typeof host !== 'string' || !LOCAL_HOST_RE.test(host)) return false
+  const site = typeof fetchSite === 'string' ? fetchSite.toLowerCase() : ''
+  if (site !== '' && site !== 'same-origin' && site !== 'none') return false
   if (origin === '') return true
   try {
     return new URL(origin).host === host

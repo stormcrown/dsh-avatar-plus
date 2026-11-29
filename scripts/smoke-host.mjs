@@ -20,10 +20,11 @@ const ctx = {
 mod.apply(ctx)
 console.log('注册的路由:', [...routes.keys()].join(', '))
 
-function call(path, { method = 'GET', body, host = '127.0.0.1:3080', origin } = {}) {
+function call(path, { method = 'GET', body, host = '127.0.0.1:3080', origin, fetchSite } = {}) {
   return new Promise((resolve) => {
     const headers = { host }
     if (origin) headers.origin = origin
+    if (fetchSite) headers['sec-fetch-site'] = fetchSite
     const req = Readable.from(body === undefined ? [] : [Buffer.from(body)])
     req.method = method
     req.url = path
@@ -173,6 +174,16 @@ const inc = JSON.parse(r.body.toString())
 check('GET /group 增量能拿到子智能体新发言',
   r.status === 200 && inc.unchanged === false
   && inc.entries.some((e) => e.role === 'subagent' && e.text.includes('还在跑')))
+
+// 14) 请求来源守卫：跨站浏览器请求（Sec-Fetch-Site: cross-site）必须 403
+r = await call('/dsh-avatar-plus/settings', { fetchSite: 'cross-site' })
+check('跨站请求被拒（403）', r.status === 403)
+r = await call('/dsh-avatar-plus/settings', { fetchSite: 'same-origin' })
+check('同源请求放行（200）', r.status === 200)
+r = await call('/dsh-avatar-plus/settings', { origin: 'https://evil.example' , fetchSite: 'same-origin' })
+check('同源站但 Origin 不符也被拒（403）', r.status === 403)
+r = await call('/dsh-avatar-plus/settings', { host: 'evil.example:3080' })
+check('Host 非本机回环被拒（403）', r.status === 403)
 
 r = await call('/dsh-avatar-plus/group')
 check('GET /group 缺 session 400', r.status === 400)
