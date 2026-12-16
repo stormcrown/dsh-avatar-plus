@@ -13,6 +13,7 @@ import { bubbleColorFor, checkTheme, nameColorFor, onThemeChange } from './palet
 import { GROUP_TAB_STYLES } from './group-tab-styles.js'
 import { GROUP_ICON_DATA_URL } from './group-icon-data.js'
 import { tr } from './i18n.js'
+import { groupFontFamily } from '../pure/settings.js'
 
 const h = React.createElement
 
@@ -150,6 +151,24 @@ function mountGroupTab(host: HTMLElement, readSession: () => string): () => void
   toBottom.textContent = tr('btn.latest')
   toBottom.style.display = 'none'
   host.append(head, feed, toBottom)
+  /** 把设置里的群聊外观写成 CSS 变量，挂在这个 TAB 容器上（不再写对话区）。 */
+  const applyAppearance = (): void => {
+    try {
+      const group = getSettings().group
+      host.style.setProperty('--g-avatar', `${group.avatarSize}px`)
+      host.style.setProperty('--g-font', `${group.fontSize}px`)
+      host.style.setProperty('--g-family', groupFontFamily(group.font))
+      host.style.setProperty('--g-width', `${group.messageWidth}%`)
+      host.style.setProperty('--g-name-size', group.nameSize + 'px')
+      if (group.nameFont !== '') host.style.setProperty('--g-name-family', groupFontFamily(group.nameFont))
+      else host.style.removeProperty('--g-name-family')
+      if (group.nameColor !== '') host.style.setProperty('--g-name-color', group.nameColor)
+      else host.style.removeProperty('--g-name-color')
+      if (group.bubbleColor !== '') host.style.setProperty('--g-bubble', group.bubbleColor)
+      else host.style.removeProperty('--g-bubble')
+    } catch { /* ignore */ }
+  }
+  applyAppearance()
 
   let session = ''
   let buffer: GroupEntry[] = []
@@ -396,7 +415,7 @@ function mountGroupTab(host: HTMLElement, readSession: () => string): () => void
     : null
   try { chatObserver?.observe(document.body, { childList: true, subtree: true, characterData: true }) } catch { /* ignore */ }
 
-  const unsubSettings = subscribe(() => { if (buffer.length > 0) renderFeed() })
+  const unsubSettings = subscribe(() => { applyAppearance(); if (buffer.length > 0) renderFeed() })
   const unsubTheme = onThemeChange(() => { if (buffer.length > 0) renderFeed() })
   const themeObserver = typeof MutationObserver === 'function'
     ? new MutationObserver(() => { try { checkTheme() } catch { /* ignore */ } })
