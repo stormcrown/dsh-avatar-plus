@@ -6,7 +6,7 @@ Avatars for the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 
 Based on [Rabbit-bot-No-002/dsh-chat-avatar](https://github.com/Rabbit-bot-No-002/dsh-chat-avatar) 0.1.0 (MIT), renamed to `dsh-avatar-plus`. The avatar rendering, settings model and upload path come from the original; everything below is what this fork adds.
 
-![Group chat tab](assets/group-chat.png)
+![Group chat tab in the right sidebar](assets/group-chat.png)
 
 ## What this fork adds
 
